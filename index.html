@@ -104,6 +104,7 @@ body.r-nomoney #membersTable .money,body:not(.r-admin) .tablewrap td.adminonly,b
 .figs{grid-template-columns:1fr}.banner{padding:18px}.banner h2{font-size:21px}dialog{width:calc(100vw - 16px)}.fab{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:10px 14px}#sync{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 }
 #menu{display:none;position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));background:none;border:1px solid #ffffff40;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+body:not(.treas) .treasonly{display:none}
 </style></head>
 <body><div id="gate"><div class="hero"><div class="crest">NDP</div><h1>Nyakoko Development Program</h1><p>Members, contributions and development projects, kept in one open record.</p></div>
 <div class="signin"><form class="login" id="loginForm"><h2 id="gateTitle">Welcome back</h2><p class="small" id="gateText">Use your phone number and the PIN or password from the Secretary.</p>
@@ -136,6 +137,14 @@ body.r-nomoney #membersTable .money,body:not(.r-admin) .tablewrap td.adminonly,b
 </section>
 <section id="contributions" class="page hidden">
 <div class="totals"></div>
+<div class="panel treasonly"><h2>Enter money received</h2><p class="small">Check before saving. An entry cannot be changed afterwards.</p><div class="formgrid">
+<div class="field"><label for="tKind">Type</label><select id="tKind"><option value="monthly">Monthly contribution</option><option value="registration">Registration fee</option></select></div>
+<div class="field"><label for="tMember">Member</label><select id="tMember"></select></div>
+<div class="field"><label for="tAmount">Amount (KSh)</label><input id="tAmount" type="number" min="1"></div>
+<div class="field"><label for="tMonth">Starting month (monthly only)</label><input id="tMonth" type="month" min="2027-01" value="2027-01"></div>
+<div class="field"><label for="tDate">Date received</label><input id="tDate" type="date"></div>
+<div class="field"><label for="tRef">Receipt number</label><input id="tRef"></div></div>
+<div class="actions"><button class="btn" id="tBtn" onclick="addMoney()">Save entry</button></div></div>
 <div class="panel adminonly"><h2>Record a contribution (not monthly)</h2><div class="formgrid"><div class="field"><label>Member</label><select id="payMember"></select></div><div class="field"><label>Amount paid (KSh)</label><input id="payAmount" type="number" min="1"></div><div class="field"><label>Payment date</label><input id="payDate" type="date"></div><div class="field"><label>Payment reference / receipt number</label><input id="payRef"></div><div class="field full"><label>Notes</label><input id="payNote"></div></div><div class="actions"><button class="btn" onclick="recordPayment()">Save payment</button></div></div>
 <div class="panel"><h2>Payment history</h2><div class="toolbar"><button class="btn alt dl-fin" onclick="exportPayments()">Download payments</button><input id="paymentSearch" placeholder="Search member or reference" oninput="renderPayments()"></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Member</th><th>Amount</th><th>Reference</th><th>Notes</th><th class="adminonly">Action</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div>
 <div class="panel adminonly"><h2>Clear collections</h2><p class="small">Sets the collected total to KSh 0, for example to remove test entries. Members, projects and spending stay. A backup downloads first.</p><button class="btn danger" onclick="askClear()">Clear collected figure</button></div>
@@ -154,12 +163,12 @@ body.r-nomoney #membersTable .money,body:not(.r-admin) .tablewrap td.adminonly,b
 <div class="projects" id="projectList"></div>
 </section>
 <section id="meetings" class="page hidden">
-<div class="panel"><h2>Upload minutes</h2><div class="formgrid"><div class="field"><label for="meetingTitle">Meeting title</label><input id="meetingTitle"></div><div class="field"><label for="meetingDate">Meeting date</label><input id="meetingDate" type="date"></div><div class="field full"><label for="meetingFile">Minutes file (PDF, Word or photo, up to 5 MB)</label><input id="meetingFile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"></div></div><div class="actions"><button class="btn" id="upBtn" onclick="saveMeeting()">Upload minutes</button></div></div>
+<div class="panel adminonly"><h2>Upload minutes</h2><div class="formgrid"><div class="field"><label for="meetingTitle">Meeting title</label><input id="meetingTitle"></div><div class="field"><label for="meetingDate">Meeting date</label><input id="meetingDate" type="date"></div><div class="field full"><label for="meetingFile">Minutes file (PDF, Word or photo, up to 5 MB)</label><input id="meetingFile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"></div></div><div class="actions"><button class="btn" id="upBtn" onclick="saveMeeting()">Upload minutes</button></div></div>
 <div class="panel"><h2>Previous meetings</h2><div id="meetingList" class="small">No meetings recorded.</div></div>
 </section>
 <section id="reports" class="page hidden">
-<div class="panel"><h2>Reports and data backup</h2><p class="small">Download a CSV membership report or a complete JSON backup of members, payments, projects and meeting minutes.</p><div class="actions"><button class="btn" onclick="exportMembers()">Export members CSV</button><button class="btn" onclick="exportPayments()">Export payments CSV</button><button class="btn" onclick="backup()">Download full backup</button><label class="btn alt" for="restoreFile">Restore backup</label><input class="hidden" id="restoreFile" type="file" accept=".json" onchange="restoreBackup(event)"></div></div>
-<div class="panel"><h2>Important data protection</h2><p>Keep backup files in a secure location. Avoid entering sensitive personal information unless the group has agreed on how it will be protected. This prototype has no user accounts or role-based access yet.</p></div>
+<div class="panel"><h2>Reports and data backup</h2><p class="small">Download a CSV membership report or a complete JSON backup of members, payments, projects and meeting minutes.</p><div class="actions"><button class="btn" onclick="exportMembers()">Export members CSV</button><button class="btn" onclick="exportPayments()">Export payments CSV</button><button class="btn" onclick="backup()">Download full backup</button><label class="btn alt adminonly" for="restoreFile">Restore backup</label><input class="hidden" id="restoreFile" type="file" accept=".json" onchange="restoreBackup(event)"></div></div>
+<div class="panel"><h2>Important data protection</h2><p>Keep backup files in a secure location. Avoid entering sensitive personal information unless the group has agreed on how it will be protected.</p></div>
 </section>
 <footer class="foot"><div><b>Nyakoko Development Program</b><p>Together we save, invest and account for every shilling.</p></div><div id="footOfficials"></div><p class="copy" id="copy"></p></footer>
 </main></div>
@@ -255,7 +264,7 @@ if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWor
 </script><dialog id="pwDlg"><form onsubmit="event.preventDefault();changePassword()"><div class="dhead"><h2>Change password</h2><p>Use at least 6 characters.</p></div><div class="dbody"><div class="field" style="margin-top:18px"><label for="newPass">New password</label><input id="newPass" type="password" minlength="6" required autocomplete="new-password"></div></div><div class="dfoot"><button type="button" class="btn alt" onclick="pwDlg.close()">Cancel</button><button class="btn">Save password</button></div></form></dialog>
 <script>
 let user=null;
-const PAGES={Secretary:['dashboard','mine','members','contributions','monthly','projects','meetings','reports'],Chairperson:['dashboard','mine','contributions','monthly','projects'],Treasurer:['dashboard','mine','members','contributions','monthly','projects'],Organizer:['dashboard','mine','members'],Members:['dashboard','mine']};
+const PAGES={Secretary:['dashboard','mine','members','contributions','monthly','projects','meetings','reports'],Chairperson:['dashboard','mine','members','contributions','monthly','projects','meetings','reports'],Treasurer:['dashboard','mine','members','contributions','monthly','projects','meetings','reports'],Organizer:['dashboard','mine','members'],Members:['dashboard','mine']};
 const can=p=>!!user&&PAGES[position(user)].includes(p),isAdmin=()=>!!user&&position(user)==='Secretary';
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function hashPw(pw,salt){let e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:150000},k,256))}
@@ -264,7 +273,7 @@ const digits=s=>String(s||'').replace(/\D/g,'').replace(/^254/,'0');
 const matches=(m,u)=>m.id.toLowerCase()===u.toLowerCase()||(digits(u).length>8&&digits(m.phone)===digits(u));
 let token=null,version=0,summary=null,queue=Promise.resolve(),unsaved=0;
 const ADMIN={id:'ADMIN',name:'Administrator',position:'Secretary'};
-function signIn(m){user=m;liPass.value='';document.body.classList.add('in');let r=position(m),c=document.body.classList;c.toggle('r-admin',isAdmin());c.toggle('r-nomoney',r==='Organizer');c.toggle('dl-m',['Secretary','Organizer','Treasurer'].includes(r));c.toggle('dl-f',['Secretary','Treasurer'].includes(r));
+function signIn(m){user=m;liPass.value='';document.body.classList.add('in');let r=position(m),c=document.body.classList;c.toggle('r-admin',isAdmin());c.toggle('r-nomoney',r==='Organizer');c.toggle('officer',['Chairperson','Treasurer'].includes(r));c.toggle('treas',r==='Treasurer');c.toggle('dl-m',['Secretary','Organizer','Treasurer','Chairperson'].includes(r));c.toggle('dl-f',['Secretary','Treasurer','Chairperson'].includes(r));
 document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('hidden',!can(b.dataset.page)||(m===ADMIN&&b.dataset.page==='mine')));
 whoami.textContent=m.name+' · '+(isAdmin()?'Secretary (admin)':position(m));
 [membersRows,paymentRows,monthTable,projectList,meetingList].forEach(x=>x.innerHTML='');showPage('dashboard')}
@@ -278,7 +287,7 @@ function renderChart(){mCollected.textContent=money(subTotals().g);let y=payYear
 // render and open only what the signed-in position may see
 const guard=(name,ok)=>{let f=window[name];window[name]=(...a)=>ok()?f(...a):undefined};
 guard('renderMembers',()=>can('members'));guard('renderPayments',()=>can('contributions'));guard('fillPayMembers',isAdmin);guard('renderMonthly',()=>can('monthly'));guard('renderProjects',()=>can('projects'));guard('renderMeetings',()=>can('meetings'));
-['openMemberForm','editMember','deleteMember','recordPayment','saveMonthly','openProject','saveProject','openExpense','saveExpense','voidExpense','saveMeeting','backup','restoreBackup','openMonth'].forEach(n=>guard(n,isAdmin));
+['openMemberForm','editMember','deleteMember','recordPayment','saveMonthly','openProject','saveProject','openExpense','saveExpense','voidExpense','saveMeeting','restoreBackup','openMonth'].forEach(n=>guard(n,isAdmin));
 const may=c=>()=>!!user&&document.body.classList.contains(c);guard('exportMembers',may('dl-m'));['exportPayments','exportMonthly','exportProjects'].forEach(n=>guard(n,may('dl-f')));
 const baseRefresh=refresh;refresh=()=>{if(!user)return;baseRefresh();renderMine();renderChart()};
 const baseShow=showPage;showPage=p=>{if(!can(p))return;baseShow(p);if(p==='mine')title.textContent='My contributions'};
@@ -386,5 +395,16 @@ db.meetings.push({title:t,date:meetingDate.value||today(),fileId:id,fileName:f.n
 catch(e){alert('Upload failed: '+e.message)}finally{upBtn.disabled=false;upBtn.textContent='Upload minutes'}};
 async function getMinutes(id){try{let r=await rpc('app_file_get',{p_token:token,p_id:id});if(r.error)throw new Error(r.error);download(r.name,Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),r.type)}catch(e){alert(e.message)}}
 const drawMeetings=()=>{meetingList.innerHTML=[...db.meetings].reverse().map(m=>`<div class="ledger"><b>${esc(m.title)}</b> · ${esc(m.date)}<div>${m.fileId?`<button class="btn alt" onclick="getMinutes('${esc(m.fileId)}')">Download ${esc(m.fileName)}</button>`:`<details><summary>View written minutes</summary><p><b>Agenda</b><br>${esc(m.agenda)}</p><p><b>Minutes</b><br>${esc(m.minutes)}</p></details>`}</div></div>`).join('')||'No meetings recorded.'};
-const refreshMinutes=refresh;refresh=()=>{if(!user)return;refreshMinutes();if(isAdmin())drawMeetings()};
+const refreshMinutes=refresh;refresh=()=>{if(!user)return;refreshMinutes();if(can('meetings'))drawMeetings()};
+</script><script>
+async function reload(){let r=await rpc('app_load',{p_token:token});if(r.error){alert(r.error);location.reload();return}version=r.version;summary=r.summary;roster=r.roster;db={members:[],payments:[],meetings:[],projects:[],changes:[],...r.db};user=db.members.find(m=>m.id===user.id)||user;refresh()}
+async function addMoney(){let m=db.members.find(x=>x.id===tMember.value),a=Number(tAmount.value);if(!m||!(a>0)){alert('Choose a member and enter the amount.');return}
+if(!confirm('Save '+money(a)+' from '+m.name+'? You cannot change it afterwards.'))return;tBtn.disabled=true;
+try{let r=await rpc('app_add_payment',{p_token:token,p_member:m.id,p_kind:tKind.value,p_amount:a,p_month:tMonth.value,p_date:tDate.value||today(),p_ref:tRef.value.trim()});if(r.error)throw new Error(r.error);tAmount.value=tRef.value='';await reload();alert('Saved and recorded under your name.')}catch(e){alert(e.message)}finally{tBtn.disabled=false}}
+async function signUpload(id,input){let f=input.files[0];if(!f)return;if(!/\.(pdf|docx?|jpe?g|png)$/i.test(f.name)||f.size>5*1024*1024){alert('Choose a PDF, Word or photo file up to 5 MB.');return}
+if(!confirm('Upload '+f.name+' as your signed copy?')){input.value='';return}
+try{let r=await rpc('app_sign_upload',{p_token:token,p_meeting:id,p_name:f.name,p_type:f.type||'application/octet-stream',p_data:await readFile(f)});if(r.error)throw new Error(r.error);await reload();alert('Confirmed: your signed copy was received and logged.')}catch(e){alert(e.message)}}
+const refreshRoles=refresh;refresh=()=>{if(!user)return;refreshRoles();tMember.innerHTML='<option value="">Choose member</option>'+db.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');if(!tDate.value)tDate.value=today();
+if(!can('meetings'))return;let list=[...db.meetings].reverse();[...meetingList.querySelectorAll('.ledger')].forEach((el,i)=>{let m=list[i];if(!m.fileId)return;
+el.insertAdjacentHTML('beforeend',(m.signed||[]).map(s=>`<div class="small">✓ Signed copy by ${esc(s.by)} (${esc(s.role)}), ${new Date(s.at).toLocaleString('en-KE')} <button class="btn alt" onclick="getMinutes('${esc(s.fileId)}')">Download</button></div>`).join('')+(document.body.classList.contains('officer')?`<div class="field"><label>Upload your signed copy<input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" onchange="signUpload('${esc(m.fileId)}',this)"></label></div>`:''))})};
 </script></body></html>
