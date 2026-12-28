@@ -154,7 +154,7 @@ body.r-nomoney #membersTable .money,body:not(.r-admin) .tablewrap td.adminonly,b
 <div class="projects" id="projectList"></div>
 </section>
 <section id="meetings" class="page hidden">
-<div class="panel"><h2>Record meeting and minutes</h2><div class="formgrid"><div class="field"><label>Meeting title</label><input id="meetingTitle"></div><div class="field"><label>Date</label><input id="meetingDate" type="date"></div><div class="field"><label>Venue</label><input id="meetingVenue"></div><div class="field"><label>Chairperson</label><input id="meetingChair"></div><div class="field full"><label>Agenda</label><textarea id="meetingAgenda"></textarea></div><div class="field full"><label>Minutes, resolutions and action points</label><textarea id="meetingMinutes"></textarea></div></div><div class="actions"><button class="btn" onclick="saveMeeting()">Save meeting</button></div></div>
+<div class="panel"><h2>Upload minutes</h2><div class="formgrid"><div class="field"><label for="meetingTitle">Meeting title</label><input id="meetingTitle"></div><div class="field"><label for="meetingDate">Meeting date</label><input id="meetingDate" type="date"></div><div class="field full"><label for="meetingFile">Minutes file (PDF, Word or photo, up to 5 MB)</label><input id="meetingFile" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"></div></div><div class="actions"><button class="btn" id="upBtn" onclick="saveMeeting()">Upload minutes</button></div></div>
 <div class="panel"><h2>Previous meetings</h2><div id="meetingList" class="small">No meetings recorded.</div></div>
 </section>
 <section id="reports" class="page hidden">
@@ -358,7 +358,7 @@ async function rpc(fn,args){let k=window.SUPABASE_KEY,head={'Content-Type':'appl
 let r=await fetch(window.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:head,body:JSON.stringify(args)});if(!r.ok)throw new Error('Server error '+r.status+'. Check your connection and setup.');return r.json()}
 loginForm.onsubmit=async e=>{e.preventDefault();gateErr.textContent='';gateBtn.disabled=true;
 try{let r=await rpc('app_login',{p_user:liUser.value,p_password:liPass.value});if(r.error){gateErr.textContent=r.error;return}
-token=r.token;roster=r.roster;version=r.version;summary=r.summary;db={members:[],payments:[],meetings:[],projects:[],changes:[],...r.db};
+token=r.token;roster=r.roster||r.db.members;version=r.version;summary=r.summary;db={members:[],payments:[],meetings:[],projects:[],changes:[],...r.db};
 signIn(r.me.id==='ADMIN'?ADMIN:db.members.find(m=>m.id===r.me.id))}catch(x){gateErr.textContent=x.message}finally{gateBtn.disabled=false}};
 persist=()=>{if(!isAdmin())return;refresh();let copy=JSON.parse(JSON.stringify(db));unsaved++;sync.textContent='Saving…';
 queue=queue.then(async()=>{let r=await rpc('app_save',{p_token:token,p_doc:copy,p_version:version});if(r.error)throw new Error(r.error);version=r.version;if(!--unsaved)sync.textContent='All changes saved'})
@@ -376,4 +376,15 @@ let roster=[];
 function renderRoster(){let list=isAdmin()?db.members:roster,q=rosterQ.value.toLowerCase();rosterTitle.textContent='Registered members ('+list.length+')';
 rosterRows.innerHTML=list.filter(m=>(m.name+' '+position(m)).toLowerCase().includes(q)).map((m,i)=>`<tr><td>${i+1}</td><td><b>${esc(m.name)}</b></td><td><span class="pos ${position(m)==='Members'?'':'officer'}">${position(m)}</span></td></tr>`).join('')||'<tr><td colspan="3" class="empty">No members found.</td></tr>'}
 const refreshRoster=refresh;refresh=()=>{if(!user)return;refreshRoster();renderRoster()};
+</script><script>
+const readFile=f=>new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+saveMeeting=async()=>{if(!isAdmin())return;let t=meetingTitle.value.trim(),f=meetingFile.files[0];if(!t||!f){alert('Enter a title and choose a file.');return}
+if(!/\.(pdf|docx?|jpe?g|png)$/i.test(f.name)||f.size>5*1024*1024){alert('Choose a PDF, Word or photo file up to 5 MB.');return}
+upBtn.disabled=true;upBtn.textContent='Uploading…';
+try{let id='MIN'+Date.now(),r=await rpc('app_file_put',{p_token:token,p_id:id,p_name:f.name,p_type:f.type||'application/octet-stream',p_data:await readFile(f)});if(r.error)throw new Error(r.error);
+db.meetings.push({title:t,date:meetingDate.value||today(),fileId:id,fileName:f.name});persist();meetingTitle.value='';meetingFile.value=''}
+catch(e){alert('Upload failed: '+e.message)}finally{upBtn.disabled=false;upBtn.textContent='Upload minutes'}};
+async function getMinutes(id){try{let r=await rpc('app_file_get',{p_token:token,p_id:id});if(r.error)throw new Error(r.error);download(r.name,Uint8Array.from(atob(r.data),c=>c.charCodeAt(0)),r.type)}catch(e){alert(e.message)}}
+const drawMeetings=()=>{meetingList.innerHTML=[...db.meetings].reverse().map(m=>`<div class="ledger"><b>${esc(m.title)}</b> · ${esc(m.date)}<div>${m.fileId?`<button class="btn alt" onclick="getMinutes('${esc(m.fileId)}')">Download ${esc(m.fileName)}</button>`:`<details><summary>View written minutes</summary><p><b>Agenda</b><br>${esc(m.agenda)}</p><p><b>Minutes</b><br>${esc(m.minutes)}</p></details>`}</div></div>`).join('')||'No meetings recorded.'};
+const refreshMinutes=refresh;refresh=()=>{if(!user)return;refreshMinutes();if(isAdmin())drawMeetings()};
 </script></body></html>
